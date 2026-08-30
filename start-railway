@@ -1,0 +1,35 @@
+#!/bin/bash
+# Railway launcher shim for the published weblate/weblate image.
+#
+# The image runs as UID 1000 and never takes ownership of its data directory, while
+# Railway attaches volumes root-owned.  Upstream's own start script notices and exits
+# with "The /app/data volume is not writable", so the container never boots.
+#
+# This wrapper is what the image's ENTRYPOINT now names.  It runs as root, hands
+# /app/data and /app/cache to the image's own user, and then drops back to that user
+# before exec'ing upstream's script, so nginx, granian and every Celery worker keep
+# running unprivileged exactly as they do under Docker Compose.
+set -e
+
+# Match whatever the image's own USER resolves to rather than assuming 1000:1000.
+RUN_UID=1000
+RUN_GID=$(getent passwd "$RUN_UID" | cut -d: -f4)
+: "${RUN_GID:=1000}"
+
+if [ "$(id -u)" -eq 0 ]; then
+    for dir in /app/data /app/cache; do
+        mkdir -p "$dir"
+        # Recurse only while the mount still belongs to somebody else: after the first
+        # boot this is a single stat, not a walk over every checked-out repository.
+        if [ "$(stat -c %u "$dir")" != "$RUN_UID" ]; then
+            echo "Taking ownership of $dir for uid $RUN_UID..."
+            chown -R "$RUN_UID:$RUN_GID" "$dir"
+        fi
+    done
+    export HOME=/home/weblate
+    exec setpriv --reuid="$RUN_UID" --regid="$RUN_GID" --init-groups /app/bin/start.real "$@"
+fi
+
+# Already unprivileged (RAILWAY_RUN_UID, or a derived image that set its own USER):
+# nothing to hand over, so run upstream's script directly.
+exec /app/bin/start.real "$@"
