@@ -1622,5 +1622,10 @@ body {
   --bs-border-color:#342456 !important; --bs-dark-rgb:31,19,53;
   --bs-link-color-rgb:183,146,242; --bs-link-hover-color-rgb:34,211,238;
 }
+/* header: 2026.12 nests two .navbar-brand elements, so only keep one "for Stash" */
+.navbar div.navbar-brand::after { content:none !important; }
+.navbar div.navbar-brand { padding:0; }
+/* translated but not yet approved: lilac instead of green (approved stays purple) */
+.progress-row .progress-bar.progress-bar-success { background-color:#b792f2; }
 /* 2026.12 puts .active on the link itself */
 .nav-pills .nav-link.active, .nav-tabs .nav-link.active { background:var(--col-sat-1); color:#fff; border:0; }
