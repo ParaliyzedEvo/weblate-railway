@@ -26,6 +26,11 @@ if [ "$(id -u)" -eq 0 ]; then
             chown -R "$RUN_UID:$RUN_GID" "$dir"
         fi
     done
+    setpriv --reuid="$RUN_UID" --regid="$RUN_GID" --init-groups bash -c '
+        app=/app/data/python/customize
+        mkdir -p "$app/static" "$app/templates/configuration"
+        touch "$app/__init__.py" "$app/models.py"
+        cp /app/theme/custom.css "$app/templates/configuration/custom.css"'
     export HOME=/home/weblate
     exec setpriv --reuid="$RUN_UID" --regid="$RUN_GID" --init-groups /app/bin/start.real "$@"
 fi
