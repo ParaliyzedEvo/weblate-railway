@@ -9,6 +9,7 @@ FROM weblate/weblate:latest
 USER root
 
 COPY --chmod=0755 start-railway /app/bin/start-railway
+COPY --chmod=0755 custom.css /app/theme/custom.css
 
 RUN set -eux; \
     bash -n /app/bin/start-railway; \
